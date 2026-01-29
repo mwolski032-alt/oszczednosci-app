@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moje Oszczędności</title>
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#c62828" />
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --bg: linear-gradient(180deg, #fff5f5 0%, #f6f6f6 60%);
+      --card: #ffffff;
+      --primary: #c62828;
+      --primary-soft: rgba(198,40,40,0.12);
+      --danger: #b71c1c;
+      --text: #263238;
+      --muted: #8e8e8e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: linear-gradient(135deg, #c62828, #b71c1c);
+      color: white;
+      padding: 24px 16px 32px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 20px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      box-shadow: 0 10px 30px rgba(198,40,40,0.35);
+    }
+
+    nav {
+      display: flex;
+      margin: -22px 16px 0;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    nav button {
+      flex: 1;
+      padding: 14px 0;
+      border: none;
+      background: none;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    nav button.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .container { padding: 24px 16px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+      animation: fadeIn .4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .balance {
+      font-size: 34px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: -0.5px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    input, button.action {
+      width: 100%;
+      padding: 14px;
+      margin-top: 10px;
+      border-radius: 14px;
+      border: 1px solid #ddd;
+      font-size: 16px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    button.action {
+      background: linear-gradient(135deg, #c62828, #b71c1c);
+      color: white;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(198,40,40,0.35);
+    }
+
+    /* === TOGGLE === */
+    .toggle {
+      position: relative;
+      display: flex;
+      margin-top: 14px;
+      background: #f0f0f0;
+      border-radius: 999px;
+      overflow: hidden;
+      height: 46px;
+    }
+
+    .toggle span {
+      flex: 1;
+      text-align: center;
+      line-height: 46px;
+      font-weight: 700;
+      z-index: 2;
+      color: var(--muted);
+      transition: color .3s;
+    }
+
+    .toggle span.active { color: white; }
+
+    .toggle .slider {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(135deg, #c62828, #b71c1c);
+      border-radius: 999px;
+      transition: transform .35s cubic-bezier(.4,0,.2,1);
+      z-index: 1;
+    }
+
+    .toggle.withdraw .slider { transform: translateX(100%); }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 14px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>Moje Oszczędności</header>
+
+<nav>
+  <button id="tab-main" class="active" onclick="switchTab('main')">Saldo</button>
+  <button id="tab-summary" onclick="switchTab('summary')">Podsumowanie</button>
+  <button id="tab-charts" onclick="switchTab('charts')">Wykresy</button>
+</nav>
+
+<div class="container">
+  <div id="main">
+    <div class="card">
+      <div class="balance" id="balance">0 zł</div>
+      <div class="muted">Aktualne saldo</div>
+    </div>
+
+    <div class="card">
+      <input type="number" id="amount" placeholder="Kwota" />
+
+      <div class="toggle" id="toggle">
+        <div class="slider"></div>
+        <span id="deposit" class="active">Wpłać</span>
+        <span id="withdraw">Wypłać</span>
+      </div>
+
+      <button class="action" onclick="addTransaction()">Zapisz</button>
+    </div>
+
+    <div class="card" id="transactions"></div>
+  </div>
+
+  <div id="summary" style="display:none;">
+    <div class="card"><h3>Miesięczne</h3><div id="monthly"></div><div class="muted" id="monthlySaved"></div></div>
+    <div class="card"><h3>Roczne</h3><div id="yearly"></div><div class="muted" id="yearlySaved"></div></div>
+  </div>
+
+  <div id="charts" style="display:none;">
+    <div class="card"><canvas id="monthlyChart"></canvas></div>
+    <div class="card"><canvas id="yearlyChart"></canvas></div>
+  </div>
+</div>
+
+<footer>PWA • działa offline</footer>
+
+<script>
+window.switchTab = function(tab) {
+  ['main','summary','charts'].forEach(t => document.getElementById(t).style.display = (t === tab ? 'block' : 'none'));
+  ['tab-main','tab-summary','tab-charts'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+let data = JSON.parse(localStorage.getItem('savingsData')) || [];
+let mode = 'add';
+let monthlyChart, yearlyChart;
+
+const amountEl = document.getElementById('amount');
+const toggle = document.getElementById('toggle');
+const deposit = document.getElementById('deposit');
+const withdraw = document.getElementById('withdraw');
+const balance = document.getElementById('balance');
+const transactions = document.getElementById('transactions');
+const monthly = document.getElementById('monthly');
+const yearly = document.getElementById('yearly');
+const monthlySaved = document.getElementById('monthlySaved');
+const yearlySaved = document.getElementById('yearlySaved');
+const monthlyChartEl = document.getElementById('monthlyChart');
+const yearlyChartEl = document.getElementById('yearlyChart');
+
+deposit.onclick = () => { mode='add'; toggle.classList.remove('withdraw'); deposit.classList.add('active'); withdraw.classList.remove('active'); };
+withdraw.onclick = () => { mode='remove'; toggle.classList.add('withdraw'); withdraw.classList.add('active'); deposit.classList.remove('active'); };
+
+function save() { localStorage.setItem('savingsData', JSON.stringify(data)); }
+function getBalance() { return data.reduce((s,t)=>s+t.amount,0); }
+
+function addTransaction() {
+  const amount = parseFloat(amountEl.value);
+  if (!amount) return;
+  data.push({ amount: mode === 'add' ? amount : -amount, date: new Date() });
+  save();
+  render();
+  amountEl.value = '';
+}
+
+function deleteTransaction(index) {
+  if (!confirm('Usunąć ten wpis?')) return;
+  data.splice(index,1);
+  save();
+  render();
+}
+
+function render() {
+  balance.innerText = getBalance().toFixed(2) + ' zł';
+  transactions.innerHTML = '<h3>Historia</h3>';
+
+  data.slice().reverse().forEach((t,idx)=>{
+    const realIndex = data.length - 1 - idx;
+    const row = document.createElement('div');
+    row.className = 'list-item';
+    row.innerHTML = `<span>${new Date(t.date).toLocaleDateString()}</span><span>${t.amount.toFixed(2)} zł <button onclick="deleteTransaction(${realIndex})" style="border:none;background:none;color:#c62828">Usuń</button></span>`;
+    transactions.appendChild(row);
+  });
+
+  renderSummary();
+  renderCharts();
+}
+
+function renderSummary() {
+  const m={}, y={}; const now=new Date(); let mSum=0,ySum=0;
+  data.forEach(t=>{
+    const d=new Date(t.date);
+    const mk=d.getFullYear()+'-'+(d.getMonth()+1);
+    m[mk]=(m[mk]||0)+t.amount;
+    y[d.getFullYear()] = (y[d.getFullYear()]||0)+t.amount;
+    if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()) mSum+=t.amount;
+    if(d.getFullYear()===now.getFullYear()) ySum+=t.amount;
+  });
+  monthly.innerHTML = Object.entries(m).map(e=>`<div class=list-item><span>${e[0]}</span><span>${e[1].toFixed(2)} zł</span></div>`).join('');
+  yearly.innerHTML = Object.entries(y).map(e=>`<div class=list-item><span>${e[0]}</span><span>${e[1].toFixed(2)} zł</span></div>`).join('');
+  monthlySaved.innerText = `Zaoszczędzone w tym miesiącu: ${mSum.toFixed(2)} zł`;
+  yearlySaved.innerText = `Zaoszczędzone w tym roku: ${ySum.toFixed(2)} zł`;
+}
+
+function renderCharts() {
+  const m={}, y={};
+  data.forEach(t=>{
+    const d=new Date(t.date);
+    const mk=d.getFullYear()+'-'+(d.getMonth()+1);
+    m[mk]=(m[mk]||0)+t.amount;
+    y[d.getFullYear()] = (y[d.getFullYear()]||0)+t.amount;
+  });
+  if(monthlyChart) monthlyChart.destroy();
+  if(yearlyChart) yearlyChart.destroy();
+  monthlyChart = new Chart(monthlyChartEl,{type:'line',data:{labels:Object.keys(m),datasets:[{data:Object.values(m),borderColor:'#c62828',backgroundColor:'rgba(198,40,40,0.15)',tension:0.4,fill:true}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+  yearlyChart = new Chart(yearlyChartEl,{type:'bar',data:{labels:Object.keys(y),datasets:[{data:Object.values(y),backgroundColor:'#c62828'}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+}
+
+render();
+</script>
+</body>
+</html>
